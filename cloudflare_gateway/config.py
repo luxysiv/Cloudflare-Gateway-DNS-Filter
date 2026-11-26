@@ -20,7 +20,11 @@ ADLIST_FILE = LISTS_DIR / "adlist.ini"
 WHITELIST_FILE = LISTS_DIR / "whitelist.ini"
 DYNAMIC_BLACKLIST_FILE = LISTS_DIR / "dynamic_blacklist.txt"
 DYNAMIC_WHITELIST_FILE = LISTS_DIR / "dynamic_whitelist.txt"
-CACHE_FILE = PROJECT_ROOT / "cloudflare_cache.json"
+CACHE_DIR = PROJECT_ROOT / "cloudflare_cache"
+CACHE_INDEX_FILE = CACHE_DIR / "index.json"
+CACHE_LISTS_DIR = CACHE_DIR / "lists"
+CACHE_DESIRED_DIR = CACHE_DIR / "desired"
+LEGACY_CACHE_FILE = PROJECT_ROOT / "cloudflare_cache.json"
 
 # Cloudflare Gateway free tier hard limit for the number of lists.
 MAX_TOTAL_LISTS = 300

@@ -1,3 +1,4 @@
 __pycache__/
 *.py[cod]
+cloudflare_cache/
 cloudflare_cache.json

@@ -39,7 +39,9 @@ jobs:
         id: cache-cloudflare
         uses: actions/cache@main
         with:
-          path: cloudflare_cache.json
+          path: |
+            cloudflare_cache/
+            cloudflare_cache.json
           key: ${{ runner.os }}-cloudflare-cache-${{ github.run_id }}
           restore-keys: |
             ${{ runner.os }}-cloudflare-cache-

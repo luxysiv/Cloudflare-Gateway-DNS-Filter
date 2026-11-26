@@ -146,7 +146,7 @@ class CloudflareManager:
                 item for item in self.cache.get("lists", []) if item["id"] != lst["id"]
             ]
             self.cache.get("mapping", {}).pop(lst["id"], None)
-            state.save_cache(self.cache)
+            state.save_cache(self.cache, changed_list=lst["id"])
 
         state.save_cache(self.cache)
 
@@ -164,7 +164,11 @@ class CloudflareManager:
             self.cache, list_name_prefix
         )
         current_hash = state.compute_domain_hash(domains)
-        if cached_hash is not None and cached_hash == current_hash:
+        if (
+            state.is_sync_complete(self.cache, list_name_prefix)
+            and cached_hash is not None
+            and cached_hash == current_hash
+        ):
             info(
                 f"[·] No changes detected for {list_name_prefix} "
                 f"({len(domains)} domains) — skipping all lists"
@@ -224,6 +228,11 @@ class CloudflareManager:
                 traffic_field="net.sni.domains",
             )
 
+        # Only a fully reconciled prefix may take the hash fast path next run.
+        # If we stop before this point, the next run diffs against the lists
+        # actually stored on Cloudflare and finishes the remaining work.
+        state.set_sync_phase(self.cache, list_name_prefix, "done")
+
         state.save_cache(self.cache)
         return new_list_ids
 
@@ -266,7 +275,7 @@ class CloudflareManager:
                     item for item in self.cache["lists"] if item["id"] != list_id
                 ]
                 self.cache["mapping"].pop(list_id, None)
-                state.save_cache(self.cache)
+                state.save_cache(self.cache, changed_list=list_id)
                 continue
 
             # Fill freed space (and any existing room) with new domains.
@@ -300,7 +309,7 @@ class CloudflareManager:
                     self.cache["lists"].append(created)
                     self.cache["mapping"][created["id"]] = sorted(chunk)
                     list_id = created["id"]
-                state.save_cache(self.cache)
+                state.save_cache(self.cache, changed_list=list_id)
             else:
                 warn(f"[·] Skipped (no changes): {lst['name']} | Total: {len(chunk)}")
 
@@ -326,7 +335,7 @@ class CloudflareManager:
                 self.cache["mapping"][list_id] = sorted(current_values)
             except NotFoundException:
                 warn(f"[·] List {list_id} missing — skipping fill")
-            state.save_cache(self.cache)
+            state.save_cache(self.cache, changed_list=list_id)
 
         # Create new lists for leftover domains.
         existing_indexes = []
@@ -346,7 +355,7 @@ class CloudflareManager:
             info(f"[+] Created list: {created['name']} with {len(new_items)} domains")
             self.cache["lists"].append(created)
             self.cache["mapping"][created["id"]] = new_items
-            state.save_cache(self.cache)
+            state.save_cache(self.cache, changed_list=created["id"])
             new_list_ids.append(created["id"])
             next_index += 1
 
@@ -396,7 +405,7 @@ class CloudflareManager:
                     )
                     self.cache["lists"].append(created)
                     self.cache["mapping"][created["id"]] = new_items
-                    state.save_cache(self.cache)
+                    state.save_cache(self.cache, changed_list=created["id"])
                     new_list_ids.append(created["id"])
                 continue
 
@@ -422,7 +431,7 @@ class CloudflareManager:
                     item for item in self.cache["lists"] if item["id"] != list_id
                 ]
                 self.cache["mapping"].pop(list_id, None)
-                state.save_cache(self.cache)
+                state.save_cache(self.cache, changed_list=list_id)
                 continue
 
             if remove_items or new_items:
@@ -451,7 +460,7 @@ class CloudflareManager:
                     self.cache["lists"].append(created)
                     self.cache["mapping"][created["id"]] = list(chunk)
                     list_id = created["id"]
-                state.save_cache(self.cache)
+                state.save_cache(self.cache, changed_list=list_id)
             else:
                 warn(f"[·] Skipped (no changes): {list_name} | Total: {len(chunk)}")
 
